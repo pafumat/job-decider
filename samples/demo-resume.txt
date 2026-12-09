@@ -1,0 +1,13 @@
+Morgan Example — fictional résumé for Job Decider
+
+Summary
+Business intelligence analyst with four years of experience in operational reporting and warehouse analytics.
+
+Business Intelligence Analyst — Example Logistics (fictional)
+2022–present
+- Built BigQuery reporting tables using SQL for shipment and inventory KPIs.
+- Created Power BI dashboards and investigated incomplete or duplicate warehouse records.
+- Automated weekly reporting with Python and worked with operations managers to define metrics.
+
+Skills: SQL, BigQuery, Power BI, Python, data quality, stakeholder reporting
+Languages: English fluent; French intermediate

@@ -1,0 +1,10 @@
+/data/
+/.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+.env.*
+*.docx
+*.pdf
+*.app/

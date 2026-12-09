@@ -1,0 +1,8 @@
+FICTIONAL TEST POST
+Data Analyst Power BI
+Laboratoires Exemple SA
+Lausanne, Vaud, Suisse · il y a 1 jour · 18 candidats
+
+Vous rejoignez une équipe dans le secteur des sciences de la vie pour développer nos solutions de reporting. Nous recherchons une personne avec au moins 4 ans d'expérience pour construire des tableaux de bord Power BI et des modèles de données avec SQL et Python, et pour fiabiliser la qualité des données avec les équipes métiers.
+
+Votre profil : maîtrise de SQL et Power BI, connaissance de Python, expérience avec un cloud data warehouse (BigQuery ou Snowflake), français courant et anglais professionnel. L'allemand est un plus.

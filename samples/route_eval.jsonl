@@ -1,0 +1,24 @@
+{"tier":"haiku","prompt":"Translate 'I look forward to hearing from you' into French."}
+{"tier":"haiku","prompt":"What does the SQL COALESCE function do?"}
+{"tier":"haiku","prompt":"Turn this list into a comma-separated line: apples, pears, plums"}
+{"tier":"haiku","prompt":"Rename the variable cnt to count in this three-line Python function."}
+{"tier":"haiku","prompt":"What is the capital of the canton of Vaud?"}
+{"tier":"haiku","prompt":"Extract the email addresses from this paragraph of text."}
+{"tier":"haiku","prompt":"Fix the typo in this sentence: 'Data Analyst with five yeers of experience.'"}
+{"tier":"haiku","prompt":"Convert this date to ISO format: 3 November 2026."}
+{"tier":"sonnet","prompt":"Write a cover letter in French for a Data Analyst role at a Geneva bank using my resume."}
+{"tier":"sonnet","prompt":"Write a BigQuery query for 7-day rolling revenue per customer, excluding refunds."}
+{"tier":"sonnet","prompt":"This pandas merge returns duplicate rows. Here is the code, can you find out why and fix it?"}
+{"tier":"sonnet","prompt":"Summarize this 30-page report into one page for executives."}
+{"tier":"sonnet","prompt":"Add a date filter and a CSV export button to this Streamlit dashboard."}
+{"tier":"sonnet","prompt":"Analyze this CSV of monthly sales and explain the main trends with two charts."}
+{"tier":"sonnet","prompt":"Write unit tests for this Python module that parses invoices."}
+{"tier":"sonnet","prompt":"Prepare me for a Business Intelligence interview: ten likely questions with strong answers."}
+{"tier":"opus","prompt":"Design the data architecture for a company moving from on-prem SQL Server to BigQuery, including migration phases, governance and failure modes."}
+{"tier":"opus","prompt":"Our pipeline silently loses about 0.3% of events only under load. Here are five services and their logs. Find the root cause."}
+{"tier":"opus","prompt":"Refactor this 40-file codebase from synchronous calls to an event-driven design without breaking the public API."}
+{"tier":"opus","prompt":"Compare the tax and social security consequences of working in Switzerland while living in France versus moving to Geneva, and recommend one."}
+{"tier":"opus","prompt":"Review this employment contract's non-compete and termination clauses under Swiss law and tell me what to negotiate."}
+{"tier":"opus","prompt":"Our A/B test shows a win overall but a loss in every segment. Work out what is happening and whether we should ship."}
+{"tier":"opus","prompt":"Research the Swiss data job market across several sources and build a 90-day strategy for landing a job."}
+{"tier":"opus","prompt":"Find the race condition in this multithreaded payment reconciliation code and prove the fix is correct."}

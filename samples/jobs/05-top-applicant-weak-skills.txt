@@ -1,0 +1,8 @@
+FICTIONAL TEST POST
+Machine Learning Engineer
+Example Robotics AG
+Lausanne, Switzerland · 3 days ago · 12 applicants
+
+You would be a top applicant for this role.
+
+Build and deploy deep learning models for computer vision on embedded robots. Required: MSc or PhD in computer science, 5 years of production C++ and PyTorch, experience with CUDA optimization, ROS and real-time systems. Publications at leading machine learning conferences are a strong plus.

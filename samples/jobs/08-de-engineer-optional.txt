@@ -1,0 +1,6 @@
+FICTIONAL TEST POST
+BI Engineer
+Example Logistics AG
+Basel, Switzerland · 3 days ago · 15 applicants
+
+You will build data models and dashboards in Tableau and BigQuery for our logistics operations. We expect 4 years of experience with SQL, Python and cloud data warehouses. Our team works in English. German would be an advantage but is not required.

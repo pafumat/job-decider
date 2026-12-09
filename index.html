@@ -1,0 +1,1149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Job Decider</title>
+<style>
+  :root {
+    --bg: #f5f5f2; --panel: #ffffff; --soft: #efefeb; --text: #1d2125; --muted: #5f666e; --line: #e0e1dd;
+    --accent: #2453b8; --accent-text: #ffffff;
+    --good: #14683a; --good-bg: #e2f3e8; --warn: #855600; --warn-bg: #faefd4; --bad: #a12a2a; --bad-bg: #fbe7e6;
+    --shadow: 0 1px 2px rgb(20 25 30 / 6%), 0 4px 16px rgb(20 25 30 / 5%);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15171a; --panel: #1f2226; --soft: #2a2e33; --text: #eceef0; --muted: #a3aab2; --line: #33383e;
+      --accent: #8aaef7; --accent-text: #10151f;
+      --good: #84dca5; --good-bg: #1b3526; --warn: #ebc472; --warn-bg: #3a311b; --bad: #f4a3a0; --bad-bg: #3f2424;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 0 16px 72px; }
+  [hidden] { display: none !important; }
+  a { color: var(--accent); }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0 8px; }
+  .brand { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+  .who { font-size: 14px; color: var(--muted); text-align: right; overflow-wrap: anywhere; }
+  .link { background: none; border: 0; color: var(--accent); font: inherit; padding: 0; cursor: pointer; }
+  nav { display: flex; gap: 2px; margin-bottom: 22px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  nav::-webkit-scrollbar { display: none; }
+  nav button { flex: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: inherit; font-weight: 600; font-size: 15px; padding: 10px 12px; margin-bottom: -1px; cursor: pointer; }
+  nav button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+
+  h1 { font-size: 24px; line-height: 1.25; letter-spacing: -.01em; margin: 8px 0 6px; }
+  h2 { font-size: 16px; margin: 30px 0 10px; }
+  h3 { font-size: 15px; margin: 0 0 4px; }
+  p { margin: 0; }
+  .lead { color: var(--muted); margin-bottom: 18px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+  .help { color: var(--muted); font-size: 14px; margin-top: 5px; }
+  textarea, input, select { width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; font: inherit; }
+  textarea { min-height: 170px; resize: vertical; display: block; }
+  textarea.short { min-height: 112px; }
+  input[type=file] { padding: 9px; }
+  .field { margin-top: 14px; }
+  .row { display: grid; grid-template-columns: 1fr 130px 110px; gap: 10px; margin-top: 10px; }
+  .name-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+  .guess { color: var(--muted); font-size: 12.5px; font-weight: 500; border: 1px solid var(--line); border-radius: 99px; padding: 0 7px; margin-left: 6px; white-space: nowrap; }
+  .rename { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+  .score-line { font-size: 15px; }
+  .score-line b { color: var(--good); }
+
+  button { font: inherit; cursor: pointer; }
+  .primary { background: var(--accent); color: var(--accent-text); border: 0; border-radius: 9px; padding: 11px 20px; font-weight: 600; margin-top: 14px; }
+  .primary:disabled, .quiet:disabled { opacity: .55; cursor: progress; }
+  .quiet { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 12px; font-size: 14px; }
+  .danger { color: var(--bad); }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; padding: 16px; box-shadow: var(--shadow); margin-bottom: 14px; }
+  .notice { border-radius: 10px; padding: 11px 14px; font-size: 15px; margin-top: 14px; }
+  .notice.bad { background: var(--bad-bg); color: var(--bad); }
+  .notice.good { background: var(--good-bg); color: var(--good); }
+  .notice.warn { background: var(--warn-bg); color: var(--warn); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  .people { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 16px; }
+  .person { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 20px; font-weight: 600; color: var(--text); box-shadow: var(--shadow); }
+  .person.add { border-style: dashed; color: var(--muted); font-weight: 500; box-shadow: none; }
+  .pin-row { display: flex; gap: 8px; max-width: 260px; margin-top: 6px; }
+  .pin-row .primary { margin: 0; }
+  .address { color: var(--muted); font-size: 14px; margin-top: 26px; overflow-wrap: anywhere; }
+  .address code { color: var(--text); }
+
+  .grade { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-size: 23px; font-weight: 750; }
+  .apply .grade, .grade.apply { background: var(--good-bg); color: var(--good); }
+  .maybe .grade, .grade.maybe { background: var(--warn-bg); color: var(--warn); }
+  .no .grade, .grade.no { background: var(--bad-bg); color: var(--bad); }
+  .job-head { display: flex; gap: 12px; align-items: center; }
+  .job-title { min-width: 0; flex: 1; }
+  .job-name { font-weight: 650; overflow-wrap: anywhere; line-height: 1.3; }
+  .job-sub { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .verdict { font-size: 21px; font-weight: 720; line-height: 1.2; letter-spacing: -.01em; }
+  .apply .verdict { color: var(--good); }
+  .maybe .verdict { color: var(--warn); }
+  .no .verdict { color: var(--bad); }
+  .score { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+  details.job { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; margin-bottom: 9px; box-shadow: var(--shadow); }
+  details.job > summary { list-style: none; cursor: pointer; padding: 12px 14px; }
+  details.job > summary::-webkit-details-marker { display: none; }
+  details.job > .analysis { padding: 0 14px 14px; }
+  .chevron { color: var(--muted); flex: none; transition: transform .15s; }
+  details[open] > summary .chevron { transform: rotate(90deg); }
+
+  .analysis { display: grid; gap: 13px; }
+  .fit-summary { font-size: 15.5px; }
+  .blocker { font-weight: 600; color: var(--bad); }
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .point-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; font-size: 14.5px; }
+  .point-list li { padding-left: 21px; position: relative; }
+  .point-list li::before { position: absolute; left: 0; font-weight: 700; }
+  .point-list.plus li::before { content: "✓"; color: var(--good); }
+  .point-list.minus li::before { content: "!"; color: var(--warn); left: 4px; }
+  .point-list.tip li::before { content: "→"; color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border-radius: 99px; padding: 2px 10px; font-size: 13px; background: var(--soft); color: var(--muted); }
+  .chip.good { background: var(--good-bg); color: var(--good); }
+  .chip.bad { background: var(--bad-bg); color: var(--bad); }
+  .send { background: var(--soft); border-radius: 9px; padding: 9px 12px; font-size: 14.5px; overflow-wrap: anywhere; }
+  .send b { font-weight: 650; }
+  .actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .actions .spacer { flex: 1; }
+  .feedback-box { display: grid; gap: 8px; }
+  .small-label { color: var(--muted); font-size: 13px; }
+  .tailor { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; }
+  .tailor .primary { margin: 0; width: auto; justify-self: start; }
+  .change { font-size: 14.5px; display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .change .before { color: var(--muted); }
+  .change mark { background: var(--good-bg); color: var(--good); border-radius: 3px; padding: 0 2px; font-weight: 600; }
+  .kept-out { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 25px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .application { display: grid; grid-template-columns: 1fr 130px; gap: 12px; align-items: center; }
+  .application select { padding: 7px 8px; font-size: 14px; }
+  .flag { color: var(--warn); font-size: 13.5px; font-weight: 600; }
+
+  .note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+  .note:first-child { border-top: 0; }
+  .note-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .note input { padding: 7px 9px; }
+  .add-row { display: flex; gap: 8px; margin-top: 10px; }
+  .add-row .quiet { flex: none; }
+  .empty { color: var(--muted); font-size: 14.5px; }
+  .model-name { font-size: 25px; font-weight: 720; letter-spacing: -.01em; }
+
+  #profile-welcome .notice { margin: 0 0 14px; }
+  @media (max-width: 560px) {
+    nav button { padding: 10px 8px; font-size: 14px; }
+    .row { grid-template-columns: 1fr 1fr; }
+    .row > :first-child { grid-column: 1 / -1; }
+    .name-row, .rename { grid-template-columns: 1fr; }
+    .columns { grid-template-columns: 1fr; }
+    .application { grid-template-columns: 1fr; }
+    .primary { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">Job Decider</div>
+    <div class="who" id="who" hidden><span id="who-name"></span> · <button class="link" id="switch" type="button">Switch</button></div>
+  </header>
+  <nav role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-jobs" data-panel="jobs" aria-selected="true">Jobs</button>
+    <button role="tab" id="tab-applications" data-panel="applications" aria-selected="false">Applications</button>
+    <button role="tab" id="tab-profile" data-panel="profile" aria-selected="false">Profile</button>
+    <button role="tab" id="tab-picker" data-panel="picker" aria-selected="false">Model picker</button>
+  </nav>
+
+  <section id="gate">
+    <div id="people-screen">
+      <h1>Who's using this?</h1>
+      <div class="people" id="people"></div>
+      <form id="pin-form" hidden>
+        <label for="pin-input" id="pin-label"></label>
+        <div class="pin-row">
+          <input id="pin-input" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6">
+          <button class="primary">Enter</button>
+        </div>
+      </form>
+      <div id="people-message" aria-live="polite"></div>
+      <p class="address">This build runs only on this computer.</p>
+    </div>
+
+    <form id="signup-form" hidden>
+      <h1>Start with your resume</h1>
+      <p class="lead">The app reads it and builds your profile. You can check and change everything afterward.</p>
+      <p class="help">Use a fictional résumé for a demo. With the default Claude backend, extracted résumé text is sent to Claude. Configure local Ollama before uploading if you want to keep model processing on this computer.</p>
+      <div class="card">
+        <label for="signup-files">Your resume</label>
+        <input id="signup-files" type="file" accept=".pdf,.docx,.txt" multiple>
+        <p class="help">PDF, Word or text. Add several versions if you have them, and it will choose the best one for each job.</p>
+        <details class="field"><summary class="link">Paste the text instead</summary>
+          <textarea id="signup-text" class="short field" aria-label="Resume text"></textarea>
+        </details>
+        <div class="field" id="signup-pin-field">
+          <label for="signup-pin" id="signup-pin-label">Choose a PIN</label>
+          <input id="signup-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6">
+          <p class="help" id="signup-pin-help"></p>
+        </div>
+      </div>
+      <button class="primary" id="signup-submit">Create my profile</button>
+      <button class="quiet" type="button" id="signup-cancel">Cancel</button>
+      <div id="signup-message" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section id="jobs" role="tabpanel" aria-labelledby="tab-jobs" hidden>
+    <form id="job-form">
+      <div class="name-row">
+        <div><label for="job-title">Job title</label><input id="job-title" placeholder="Optional, found in the post if it's there"></div>
+        <div><label for="job-company">Company</label><input id="job-company" placeholder="Optional"></div>
+      </div>
+      <label for="job-text" class="field">Paste a job post</label>
+      <textarea id="job-text" required></textarea>
+      <div class="row">
+        <div><label for="job-url">Link</label><input id="job-url" type="url" placeholder="Optional"></div>
+        <div><label for="job-days">Days since posted</label><input id="job-days" type="number" inputmode="numeric" min="0" max="365" placeholder="Optional"></div>
+        <div><label for="job-applicants">Applicants</label><input id="job-applicants" type="number" inputmode="numeric" min="0" placeholder="Optional"></div>
+      </div>
+      <button class="primary" id="job-submit">Grade this job</button>
+    </form>
+    <div id="job-message" aria-live="polite"></div>
+    <div id="job-result" aria-live="polite"></div>
+    <div id="stale"></div>
+    <h2>Apply today</h2><div id="list-apply"></div>
+    <h2>If you have time</h2><div id="list-maybe"></div>
+    <details id="no-section"><summary class="link"><h2 style="display:inline-block;color:var(--text)">Not worth applying (<span id="no-count">0</span>)</h2></summary><div id="list-no"></div></details>
+  </section>
+
+  <section id="applications" role="tabpanel" aria-labelledby="tab-applications" hidden>
+    <div class="stats">
+      <div class="stat"><b id="stat-week">0</b><span>this week</span></div>
+      <div class="stat"><b id="stat-total">0</b><span>applications</span></div>
+      <div class="stat"><b id="stat-interviews">0</b><span>interviews</span></div>
+    </div>
+    <div id="application-list"></div>
+    <button class="quiet" id="export" type="button" hidden>Download as a spreadsheet</button>
+    <div id="application-message" aria-live="polite"></div>
+  </section>
+
+  <section id="profile" role="tabpanel" aria-labelledby="tab-profile" hidden>
+    <div id="profile-welcome"></div>
+    <form id="profile-form" class="card">
+      <h3>About you</h3>
+      <p class="help">Taken from your resume. Correct anything that's wrong.</p>
+      <div class="field"><label for="p-name">Name</label><input id="p-name" required></div>
+      <div class="field"><label for="p-summary">Summary</label><textarea id="p-summary" class="short"></textarea></div>
+      <div class="field"><label for="p-skills">Skills</label><textarea id="p-skills" class="short"></textarea></div>
+      <div class="field"><label for="p-roles">Roles you're interested in</label><input id="p-roles"><p class="help">Jobs in a clearly different field are ruled out. Leave this empty to grade every field.</p></div>
+      <div class="field"><label for="p-languages">Languages</label><input id="p-languages"><p class="help">A job is ruled out only if it requires a language level you don't have.</p></div>
+      <div class="field"><label for="p-level">Career level</label>
+        <select id="p-level">
+          <option value="junior">Junior</option><option value="mid">Mid-level</option>
+          <option value="senior">Senior</option><option value="lead_or_manager">Lead or manager</option>
+          <option value="unclear">Not sure</option>
+        </select></div>
+      <div class="field"><label for="p-location">Preferred location</label><input id="p-location"><p class="help">A preference, not a rule. Jobs elsewhere are graded lower but still shown. Leave this empty for no preference.</p></div>
+      <button class="primary" id="profile-save">Save</button>
+      <div id="profile-message" aria-live="polite"></div>
+    </form>
+
+    <div class="card">
+      <h3>What the app has learned</h3>
+      <p class="help">Used in every grade. It grows from your feedback and your applications. Remove anything that's wrong and it won't come back.</p>
+      <div id="notes" class="field"></div>
+      <form id="note-form" class="add-row">
+        <input id="note-text" placeholder="Add something, e.g. No people-management roles" aria-label="Add something to your profile" maxlength="200" required>
+        <button class="quiet">Add</button>
+      </form>
+      <div id="note-message" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <h3>Your resumes</h3>
+      <div id="resume-list" class="field"></div>
+      <div id="resume-missing" aria-live="polite"></div>
+      <div class="field"><label for="resume-files">Add a resume</label><input id="resume-files" type="file" accept=".pdf,.docx,.txt" multiple></div>
+      <div class="actions field">
+        <button class="quiet" id="resume-upload" type="button">Upload</button>
+        <button class="quiet" id="rebuild" type="button">Update my profile from these resumes</button>
+      </div>
+      <div id="resume-message" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <h3>Security</h3>
+      <p class="help" id="pin-status"></p>
+      <form id="change-pin-form" class="add-row">
+        <input id="new-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="4 to 6 digits" aria-label="New PIN" required>
+        <button class="quiet">Save PIN</button>
+      </form>
+      <div id="pin-message" aria-live="polite"></div>
+      <div class="field"><button class="link danger" id="delete-profile" type="button">Delete this profile</button></div>
+    </div>
+  </section>
+
+  <section id="picker" role="tabpanel" aria-labelledby="tab-picker" hidden>
+    <form id="route-form">
+      <label for="route-text">What do you want to ask Claude?</label>
+      <textarea id="route-text" required></textarea>
+      <button class="primary" id="route-submit">Pick a model</button>
+    </form>
+    <div id="route-result" aria-live="polite"></div>
+    <p class="help field">Uses the backend set in [router] (local Ollama by default). A hosted backend receives the prompt and may incur usage.</p>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const VERDICTS = { apply: "Apply", maybe: "Apply if you have time", no: "Don't apply" };
+const CONTRACTS = { fixed_term: "Fixed-term", internship: "Internship", freelance: "Freelance", permanent: "Permanent" };
+const MODES = { on_site: "On-site", hybrid: "Hybrid", remote: "Remote" };
+const PERSONAL = ["jobs", "applications", "profile"];
+let me = null;            // { id, name, token }
+let info = { is_local: true };
+let waitingForPin = null;
+let currentPanel = "jobs";
+let pageVersion = null;
+try {
+  const saved = JSON.parse(localStorage.getItem("job_decider_me"));
+  if (saved && saved.id) me = saved;
+} catch {}
+
+function remember() {
+  try {
+    if (me) localStorage.setItem("job_decider_me", JSON.stringify(me));
+    else localStorage.removeItem("job_decider_me");
+  } catch {}
+}
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = text;
+  return node;
+}
+
+async function api(path, body) {
+  const headers = {};
+  if (me && me.token) headers.Authorization = `Bearer ${me.token}`;
+  const options = { headers };
+  if (body) {
+    options.method = "POST";
+    headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch {
+    throw new Error("Can't reach Job Decider. Check that the Mac is awake and the app is open.");
+  }
+  const version = response.headers.get("X-App-Version");
+  if (pageVersion && version && version !== pageVersion) location.reload();  // the app was updated
+  pageVersion = version || pageVersion;
+  const data = await response.json().catch(() => ({ error: "Something went wrong. Please try again." }));
+  if (!response.ok) {
+    const error = new Error(data.error);
+    if (data.sign_in || response.status === 404) error.signIn = true;
+    throw error;
+  }
+  return data;
+}
+
+function say(target, kind, text) {
+  $(target).replaceChildren(text ? element("div", `notice ${kind}`, text) : "");
+}
+
+function failed(target, error) {
+  if (error.signIn) { signOut(error.message); return; }
+  say(target, "bad", error.message);
+}
+
+async function busy(button, text, work) {
+  const label = button.textContent;
+  button.disabled = true; button.textContent = text;
+  try { return await work(); }
+  finally { button.disabled = false; button.textContent = label; }
+}
+
+function readFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ filename: file.name, content_base64: reader.result.split(",")[1] || "" });
+    reader.onerror = () => reject(new Error(`Couldn't read ${file.name}.`));
+    reader.readAsDataURL(file);
+  });
+}
+
+// ------------------------------------------------------------ getting in
+
+function showPanel(name) {
+  currentPanel = name;
+  const needsPerson = PERSONAL.includes(name) && !me;
+  $("gate").hidden = !needsPerson;
+  for (const panel of [...PERSONAL, "picker"]) $(panel).hidden = needsPerson || panel !== name;
+  for (const tab of document.querySelectorAll("nav button")) {
+    tab.setAttribute("aria-selected", String(tab.dataset.panel === name));
+  }
+  window.scrollTo(0, 0);
+  if (!me) return;
+  if (name === "jobs") loadJobs();
+  if (name === "applications") loadApplications();
+  if (name === "profile") loadProfile();
+}
+
+async function showPeople(message) {
+  $("signup-form").hidden = true;
+  $("people-screen").hidden = false;
+  $("pin-form").hidden = true;
+  waitingForPin = null;
+  say("people-message", "bad", message);
+  try {
+    const people = await api("/api/profiles");
+    const buttons = people.map(person => {
+      const button = element("button", "person", person.name);
+      button.type = "button";
+      button.addEventListener("click", () => choosePerson(person));
+      return button;
+    });
+    const add = element("button", "person add", "+ New profile");
+    add.type = "button";
+    add.addEventListener("click", showSignup);
+    $("people").replaceChildren(...buttons, add);
+    if (!people.length) showSignup();
+  } catch (error) {
+    say("people-message", "bad", error.message);
+  }
+}
+
+function enter(person) {
+  me = person;
+  remember();
+  $("who").hidden = false;
+  $("who-name").textContent = me.name;
+  say("people-message", "bad", "");
+  showPanel(currentPanel);
+}
+
+function signOut(message) {
+  me = null;
+  remember();
+  $("who").hidden = true;
+  showPanel(PERSONAL.includes(currentPanel) ? currentPanel : "jobs");
+  showPeople(message);
+}
+
+async function choosePerson(person) {
+  say("people-message", "bad", "");
+  if (info.is_local) {
+    enter({ id: person.id, name: person.name, token: null });
+    return;
+  }
+  if (!person.has_pin) {
+    say("people-message", "bad", "This profile has no PIN yet. Add one in its Profile tab on the Mac.");
+    return;
+  }
+  waitingForPin = person;
+  $("pin-label").textContent = `${person.name}'s PIN`;
+  $("pin-form").hidden = false;
+  $("pin-input").value = "";
+  $("pin-input").focus();
+}
+
+$("pin-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  try {
+    const result = await api("/api/login", { profile: waitingForPin.id, pin: $("pin-input").value.trim() });
+    enter({ id: result.id, name: result.name, token: result.token });
+  } catch (error) {
+    say("people-message", "bad", error.message);
+    $("pin-input").select();
+  }
+});
+
+$("switch").addEventListener("click", () => signOut());
+
+function showSignup() {
+  $("people-screen").hidden = true;
+  $("signup-form").hidden = false;
+  $("signup-pin-label").textContent = info.is_local ? "Choose a PIN (optional)" : "Choose a PIN";
+  $("signup-pin-help").textContent = info.is_local
+    ? "Optional in this build. Local access does not require a PIN."
+    : "4 to 6 digits. You'll use it to open your profile.";
+}
+$("signup-cancel").addEventListener("click", () => showPeople());
+
+$("signup-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  say("signup-message", "bad", "");
+  const chosen = Array.from($("signup-files").files);
+  const text = $("signup-text").value.trim();
+  if (!chosen.length && !text) {
+    say("signup-message", "bad", "Add your resume, as a file or as pasted text.");
+    return;
+  }
+  await busy($("signup-submit"), "Reading your resume, about 30 seconds...", async () => {
+    try {
+      const files = await Promise.all(chosen.map(readFile));
+      const result = await api("/api/signup", { files, text, pin: $("signup-pin").value.trim() });
+      $("signup-form").reset();
+      currentPanel = "profile";
+      enter({ id: result.id, name: result.name, token: result.token });
+      say("profile-welcome", "good", "Your profile is ready. Check what the app understood, and correct anything that's wrong.");
+    } catch (error) {
+      say("signup-message", "bad", error.message);
+    }
+  });
+});
+
+// ------------------------------------------------------------ jobs
+
+function jobName(job) { return job.title || job.fallback_label || "Untitled post"; }
+
+function nameNode(job) {
+  const node = element("div", "job-name", jobName(job));
+  if (job.title && job.title_source === "guessed") node.append(element("span", "guess", "title guessed"));
+  return node;
+}
+function jobPlace(job) { return [job.company, job.location].filter(Boolean).join(" · "); }
+
+function pointList(kind, items) {
+  const list = element("ul", `point-list ${kind}`);
+  for (const item of items) list.append(element("li", "", item));
+  return list;
+}
+
+function section(title, kind, items) {
+  if (!items || !items.length) return null;
+  const box = element("div");
+  box.append(element("h3", "", title), pointList(kind, items));
+  return box;
+}
+
+function analysis(job, { compact } = {}) {
+  const box = element("div", "analysis");
+  if (job.reason) box.append(element("p", "blocker", job.reason));
+  if (job.summary) box.append(element("p", "fit-summary", job.summary));
+  const applying = job.verdict !== "no";
+  const pros = section(applying ? "Why apply" : "In your favor", "plus", job.strengths);
+  const cons = section(applying ? "Watch out for" : "Why not", "minus", job.gaps);
+  if (pros || cons) {
+    const columns = element("div", "columns");
+    if (pros) columns.append(pros);
+    if (cons) columns.append(cons);
+    box.append(columns);
+  }
+  const moved = element("div");
+  moved.append(element("div", "small-label", `What set the grade (score ${job.score}/100)`));
+  const chips = element("div", "chips");
+  chips.style.marginTop = "5px";
+  for (const factor of job.factors || []) chips.append(element("span", `chip ${factor.effect}`, factor.text));
+  moved.append(chips);
+  box.append(moved);
+
+  const details = [MODES[job.work_mode], CONTRACTS[job.contract], job.industry !== "other" ? job.industry_name : null].filter(Boolean);
+  if (details.length) {
+    const about = element("div", "chips");
+    for (const detail of details) about.append(element("span", "chip", detail));
+    box.append(about);
+  }
+  if (job.best_resume) {
+    const send = element("div", "send");
+    send.append(document.createTextNode(applying ? "Send: " : "If you apply anyway, send: "), element("b", "", job.best_resume));
+    box.append(send);
+  }
+  if (applying) {
+    const tips = section("When you apply, highlight", "tip", job.tips);
+    if (tips) box.append(tips);
+  }
+  if (job.can_regrade) box.append(tailorBox(job));
+  box.append(jobActions(job));
+  return box;
+}
+
+// ------------------------------------------------------------ tailored resumes
+
+function tailorBox(job) {
+  const box = element("div", "tailor");
+  showTailor(box, job);
+  return box;
+}
+
+function showTailor(box, job, message) {
+  const made = job.generated;
+  const button = element("button", made ? "quiet" : "primary", made ? "Generate again" : "Generate Resume");
+  button.type = "button";
+  button.addEventListener("click", () => generateResume(box, job, button));
+  const parts = [];
+  if (!made) {
+    parts.push(element("p", "help", "Makes a copy of your closest resume tailored to this job: the summary and the most relevant bullets are rephrased in the job's words, and missing keywords you have are added. Same format, one page."), button);
+  } else {
+    const download = element("button", "primary", "Download resume");
+    download.type = "button";
+    download.addEventListener("click", () => downloadResume(job, made.name, box));
+    parts.push(element("h3", "", "Your resume for this job"), element("p", "send", made.name));
+    if (made.replaced) parts.push(element("p", "help", `Based on ${made.based_on}, your closest Word resume, because ${made.replaced} can't be edited without changing its format.`));
+    parts.push(download);
+    if (made.keywords) {
+      const score = element("p", "score-line");
+      const change = made.matched_after > made.matched_before ? `, up from ${made.matched_before}` : "";
+      score.append(document.createTextNode("Matches "), element("b", "", `${made.matched_after} of ${made.keywords}`), document.createTextNode(` keywords from the job${change}.`));
+      parts.push(score);
+    }
+    if (made.local_model) parts.push(element("div", "notice warn", "Claude wasn't available, so the smaller local model made this one. Generate it again later for a better version."));
+    if (made.added.length) parts.push(element("p", "help", `Added: ${made.added.join(", ")}`));
+    const proven = Object.entries(made.proof || {});
+    if (proven.length) {
+      const proof = element("details");
+      proof.append(element("summary", "link", "Check where each added keyword comes from"));
+      for (const [keyword, words] of proven) {
+        const row = element("div", "change");
+        row.append(element("b", "", keyword), element("div", "before", words));
+        proof.append(row);
+      }
+      parts.push(proof);
+    }
+    if ((made.not_added || []).length) parts.push(element("p", "help", `You have these too, but they didn't fit: ${made.not_added.join(", ")}`));
+    if (!made.changes.length) parts.push(element("p", "help", "Nothing could be changed safely, so this copy matches your original."));
+    const changes = element("details");
+    changes.append(element("summary", "link", `See what changed (${made.changes.length})`));
+    for (const change of made.changes) changes.append(changeRow(change));
+    if (made.changes.length) parts.push(changes);
+    if (made.not_on_file.length) parts.push(notOnFile(box, job));
+    parts.push(button);
+  }
+  if (message) parts.push(element("div", "notice bad", message));
+  box.replaceChildren(...parts);
+}
+
+function changeRow(change) {
+  const row = element("div", "change");
+  row.append(element("div", "before", change.before));
+  const before = new Set(change.before.toLowerCase().split(/\s+/));
+  const after = element("div");
+  for (const word of change.after.split(/(\s+)/)) {
+    if (word.trim() && !before.has(word.toLowerCase())) after.append(element("mark", "", word));
+    else after.append(document.createTextNode(word));
+  }
+  row.append(after);
+  return row;
+}
+
+function notOnFile(box, job) {
+  const wrapper = element("div");
+  wrapper.append(element("p", "help", "The job asks for these, but they aren't in your resumes or profile, so they weren't added. If you really have one, tell the app and it will be added to your profile and this resume."));
+  const list = element("div", "kept-out");
+  list.style.marginTop = "6px";
+  for (const word of job.generated.not_on_file) {
+    const button = element("button", "quiet", `I have ${word}`);
+    button.type = "button";
+    button.addEventListener("click", () => generateResume(box, job, button, [word]));
+    list.append(button);
+  }
+  wrapper.append(list);
+  return wrapper;
+}
+
+async function generateResume(box, job, button, confirmed = []) {
+  for (const other of box.querySelectorAll("button")) other.disabled = true;
+  button.textContent = "Tailoring your resume, about a minute...";
+  try {
+    job.generated = await api("/api/resume", { profile: me.id, id: job.id, confirmed });
+    showTailor(box, job);
+    if (confirmed.length) await loadJobs();
+  } catch (error) {
+    if (error.signIn) { signOut(error.message); return; }
+    showTailor(box, job, error.message);
+  }
+}
+
+async function downloadResume(job, name, box) {
+  try {
+    const headers = me.token ? { Authorization: `Bearer ${me.token}` } : {};
+    const response = await fetch(`/api/resume?profile=${encodeURIComponent(me.id)}&id=${encodeURIComponent(job.id)}`, { headers });
+    if (!response.ok) throw new Error("That resume isn't available anymore. Generate it again.");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await response.blob());
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  } catch (error) {
+    showTailor(box, job, error.message);
+  }
+}
+
+function jobActions(job) {
+  const wrapper = element("div");
+  const actions = element("div", "actions");
+  const message = element("div");
+  const quiet = (text, handler) => {
+    const button = element("button", "quiet", text);
+    button.type = "button";
+    button.addEventListener("click", () => handler(button));
+    return button;
+  };
+  actions.append(
+    quiet("I applied", button => setStatus(job, "applied", button, message)),
+    quiet("Not for me", button => setStatus(job, "skip", button, message)),
+    quiet("Rename", () => openRename(job, message)),
+  );
+  if (job.url && /^https?:\/\//.test(job.url)) {
+    const link = element("a", "", "Open post");
+    link.href = job.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+    actions.append(link);
+  }
+  actions.append(element("span", "spacer"));
+  const box = element("form", "feedback-box field");
+  box.hidden = true;
+  let direction = null;
+  const open = (next, prompt) => {
+    direction = next;
+    box.hidden = false;
+    comment.placeholder = prompt;
+    comment.focus();
+  };
+  actions.append(
+    quiet("Grade too high", () => open("too_high", "What did it miss? (optional)")),
+    quiet("Grade too low", () => open("too_low", "What did it miss? (optional)")),
+  );
+  const comment = element("input");
+  comment.maxLength = 500;
+  comment.setAttribute("aria-label", "What the grade missed");
+  const send = element("button", "quiet", "Send feedback");
+  box.append(comment, send);
+  box.addEventListener("submit", async event => {
+    event.preventDefault();
+    await busy(send, "Saving...", async () => {
+      try {
+        const result = await api("/api/feedback", { profile: me.id, id: job.id, direction, comment: comment.value.trim() });
+        box.hidden = true;
+        comment.value = "";
+        const learned = result.learned.map(note => note.text);
+        message.replaceChildren(element("div", "notice good", learned.length ? `Added to your profile: ${learned.join("; ")}` : "Thanks, noted."));
+        await loadJobs();
+      } catch (error) {
+        message.replaceChildren(element("div", "notice bad", error.message));
+      }
+    });
+  });
+  wrapper.append(actions, box, message);
+  return wrapper;
+}
+
+function openRename(job, message) {
+  const form = element("form", "rename field");
+  const title = element("input");
+  const company = element("input");
+  title.value = job.title || ""; title.placeholder = "Job title"; title.maxLength = 100;
+  company.value = job.company || ""; company.placeholder = "Company"; company.maxLength = 100;
+  title.setAttribute("aria-label", "Job title"); company.setAttribute("aria-label", "Company");
+  const save = element("button", "quiet", "Save");
+  form.append(title, company, save);
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    try {
+      await api("/api/rename", { profile: me.id, id: job.id, title: title.value, company: company.value });
+      await loadJobs();
+      if ($("job-result").firstChild) $("job-result").replaceChildren();
+    } catch (error) {
+      message.replaceChildren(element("div", "notice bad", error.message));
+    }
+  });
+  message.replaceChildren(form);
+  title.focus();
+}
+
+async function setStatus(job, status, button, message) {
+  button.disabled = true;
+  try {
+    await api("/api/status", { profile: me.id, id: job.id, status });
+    $("job-result").replaceChildren();
+    await loadJobs();
+  } catch (error) {
+    button.disabled = false;
+    message.replaceChildren(element("div", "notice bad", error.message));
+    if (error.signIn) signOut(error.message);
+  }
+}
+
+function resultCard(job) {
+  const card = element("article", `card ${job.verdict}`);
+  card.style.marginTop = "16px";
+  const head = element("div", "job-head");
+  head.style.marginBottom = "13px";
+  const title = element("div", "job-title");
+  title.append(element("div", "verdict", VERDICTS[job.verdict]), nameNode(job));
+  if (jobPlace(job)) title.append(element("div", "job-sub", jobPlace(job)));
+  head.append(element("div", "grade", job.grade), title);
+  card.append(head);
+  if (job.already_added) card.append(element("p", "help", "You've already added this post."));
+  card.append(analysis(job));
+  return card;
+}
+
+function jobRow(job) {
+  const row = element("details", `job ${job.verdict}`);
+  const summary = element("summary");
+  const head = element("div", "job-head");
+  const title = element("div", "job-title");
+  title.append(nameNode(job));
+  if (jobPlace(job)) title.append(element("div", "job-sub", jobPlace(job)));
+  head.append(element("div", "grade", job.grade), title, element("span", "chevron", "›"));
+  summary.append(head);
+  row.append(summary, analysis(job));
+  return row;
+}
+
+async function loadJobs() {
+  try {
+    const groups = await api(`/api/jobs?profile=${encodeURIComponent(me.id)}`);
+    for (const name of ["apply", "maybe", "no"]) {
+      const rows = groups[name].map(jobRow);
+      $(`list-${name}`).replaceChildren(...(rows.length ? rows : [element("p", "empty", "Nothing here yet.")]));
+    }
+    $("no-count").textContent = groups.no.length;
+    showStale([...groups.apply, ...groups.maybe, ...groups.no]);
+  } catch (error) {
+    failed("job-message", error);
+  }
+}
+
+function showStale(all) {
+  const stale = all.filter(job => job.stale);
+  if (!stale.length) { $("stale").replaceChildren(); return; }
+  const notice = element("div", "notice warn");
+  notice.append(element("span", "", `${stale.length === 1 ? "1 grade is" : `${stale.length} grades are`} out of date, because your profile, your resumes or the grading changed.`));
+  const button = element("button", "quiet", "Grade again");
+  button.type = "button";
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      for (let index = 0; index < stale.length; index++) {
+        button.textContent = `Grading ${index + 1} of ${stale.length}...`;
+        await api("/api/regrade", { profile: me.id, id: stale[index].id });
+      }
+      $("job-result").replaceChildren();
+      await loadJobs();
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = "Grade again";
+      failed("job-message", error);
+    }
+  });
+  notice.append(button);
+  $("stale").replaceChildren(notice);
+}
+
+function wholeNumber(id) {
+  const value = $(id).value.trim();
+  return value === "" ? null : Math.max(0, Math.floor(Number(value)));
+}
+
+$("job-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  say("job-message", "bad", "");
+  $("job-result").replaceChildren();
+  await busy($("job-submit"), "Reading the post...", async () => {
+    try {
+      const job = await api("/api/jobs", {
+        profile: me.id,
+        title: $("job-title").value.trim() || null,
+        company: $("job-company").value.trim() || null,
+        text: $("job-text").value,
+        url: $("job-url").value.trim() || null,
+        days_ago: wholeNumber("job-days"),
+        applicants: wholeNumber("job-applicants"),
+      });
+      $("job-result").replaceChildren(resultCard(job));
+      $("job-form").reset();
+      await loadJobs();
+      $("job-result").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (error) {
+      failed("job-message", error);
+    }
+  });
+});
+
+// ------------------------------------------------------------ applications
+
+async function loadApplications() {
+  say("application-message", "bad", "");
+  try {
+    const data = await api(`/api/applications?profile=${encodeURIComponent(me.id)}`);
+    $("stat-week").textContent = data.this_week;
+    $("stat-total").textContent = data.total;
+    $("stat-interviews").textContent = data.interviews;
+    $("export").hidden = !data.rows.length;
+    const rows = data.rows.map(applicationRow);
+    $("application-list").replaceChildren(...(rows.length ? rows : [element("p", "empty", "Click \"I applied\" on a job and it will appear here.")]));
+  } catch (error) {
+    failed("application-message", error);
+  }
+}
+
+function applicationRow(row) {
+  const card = element("article", "card application");
+  const left = element("div");
+  left.append(element("div", "job-name", row.title));
+  const place = [row.company, row.location].filter(Boolean).join(" · ");
+  if (place) left.append(element("div", "job-sub", place));
+  const when = row.days_since === 0 ? "Applied today" : `Applied ${row.days_since} day${row.days_since === 1 ? "" : "s"} ago`;
+  left.append(element("div", "job-sub", when));
+  if (row.follow_up) left.append(element("div", "flag", "Worth following up"));
+  if (row.url && /^https?:\/\//.test(row.url)) {
+    const link = element("a", "", "Open post");
+    link.href = row.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+    link.style.fontSize = "14px";
+    left.append(link);
+  }
+  const select = element("select");
+  select.setAttribute("aria-label", `Status of ${row.title}`);
+  for (const [value, text] of [["applied", "Applied"], ["interview", "Interview"], ["offer", "Offer"], ["rejected", "Rejected"], ["active", "Back to my list"]]) {
+    const option = element("option", "", text);
+    option.value = value;
+    select.append(option);
+  }
+  select.value = row.status;
+  select.addEventListener("change", async () => {
+    try {
+      await api("/api/status", { profile: me.id, id: row.id, status: select.value });
+      await loadApplications();
+    } catch (error) {
+      failed("application-message", error);
+    }
+  });
+  card.append(left, select);
+  return card;
+}
+
+$("export").addEventListener("click", async () => {
+  try {
+    const headers = me.token ? { Authorization: `Bearer ${me.token}` } : {};
+    const response = await fetch(`/api/export?profile=${encodeURIComponent(me.id)}`, { headers });
+    if (!response.ok) throw new Error("Couldn't create the file. Please try again.");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await response.blob());
+    link.download = "job-applications.csv";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  } catch (error) {
+    say("application-message", "bad", error.message);
+  }
+});
+
+// ------------------------------------------------------------ profile
+
+const PROFILE_FIELDS = { name: "p-name", summary: "p-summary", skills: "p-skills", roles: "p-roles", languages: "p-languages", level: "p-level", preferred_location: "p-location" };
+
+function fillProfile(data) {
+  for (const [field, id] of Object.entries(PROFILE_FIELDS)) $(id).value = data[field] || "";
+  showNotes(data.notes);
+  showResumes(data);
+  $("pin-status").textContent = data.has_pin
+    ? "A PIN is saved, but local access does not require it."
+    : "Local access does not require a PIN.";
+  me.name = data.name;
+  remember();
+  $("who-name").textContent = data.name;
+}
+
+async function loadProfile() {
+  try {
+    fillProfile(await api(`/api/me?profile=${encodeURIComponent(me.id)}`));
+  } catch (error) {
+    failed("profile-message", error);
+  }
+}
+
+$("profile-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  say("profile-message", "bad", "");
+  await busy($("profile-save"), "Saving...", async () => {
+    try {
+      const body = { profile: me.id };
+      for (const [field, id] of Object.entries(PROFILE_FIELDS)) body[field] = $(id).value;
+      fillProfile(await api("/api/profile", body));
+      say("profile-message", "good", "Saved.");
+    } catch (error) {
+      failed("profile-message", error);
+    }
+  });
+});
+
+function showNotes(notes) {
+  const rows = notes.map(noteRow);
+  $("notes").replaceChildren(...(rows.length ? rows : [element("p", "empty", "Nothing yet. Use \"Grade too high\" or \"Grade too low\" on a job, or add something below.")]));
+}
+
+function noteRow(note) {
+  const row = element("div", "note");
+  const body = element("div", "note-text");
+  body.append(element("div", "", note.text));
+  const source = note.source === "you" ? "Added by you" : `Learned${note.why ? `: ${note.why}` : ""}`;
+  body.append(element("div", "small-label", source));
+  const edit = element("button", "quiet", "Edit");
+  const remove = element("button", "quiet", "Remove");
+  edit.type = remove.type = "button";
+  edit.addEventListener("click", () => {
+    const input = element("input");
+    input.value = note.text;
+    input.maxLength = 200;
+    input.setAttribute("aria-label", "Edit this note");
+    const save = element("button", "quiet", "Save");
+    save.type = "button";
+    save.addEventListener("click", () => changeNote({ action: "edit", id: note.id, text: input.value }));
+    body.replaceChildren(input);
+    edit.replaceWith(save);
+    input.focus();
+  });
+  remove.addEventListener("click", () => changeNote({ action: "remove", id: note.id }));
+  row.append(body, edit, remove);
+  return row;
+}
+
+async function changeNote(change) {
+  say("note-message", "bad", "");
+  try {
+    showNotes((await api("/api/notes", { profile: me.id, ...change })).notes);
+  } catch (error) {
+    failed("note-message", error);
+  }
+}
+
+$("note-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  await changeNote({ action: "add", text: $("note-text").value });
+  $("note-text").value = "";
+});
+
+function showResumes({ resumes: names, missing_resumes: gone = [] }) {
+  say("resume-missing", "warn", gone.length ? `Can't find ${gone.join(", ")}. ${gone.length === 1 ? "It was" : "They were"} moved, renamed or deleted, so grades and resumes no longer use ${gone.length === 1 ? "it" : "them"}. Upload again to fix this.` : "");
+  $("resume-list").replaceChildren(...names.map(name => {
+    const row = element("div", "note");
+    row.append(element("div", "note-text", name));
+    const remove = element("button", "quiet", "Remove");
+    remove.type = "button";
+    remove.addEventListener("click", async () => {
+      say("resume-message", "bad", "");
+      try {
+        showResumes(await api("/api/resumes/remove", { profile: me.id, name }));
+      } catch (error) {
+        failed("resume-message", error);
+      }
+    });
+    row.append(remove);
+    return row;
+  }));
+}
+
+$("resume-upload").addEventListener("click", async () => {
+  say("resume-message", "bad", "");
+  const chosen = Array.from($("resume-files").files);
+  if (!chosen.length) { say("resume-message", "bad", "Choose a file first."); return; }
+  await busy($("resume-upload"), "Uploading...", async () => {
+    try {
+      const files = await Promise.all(chosen.map(readFile));
+      showResumes(await api("/api/resumes", { profile: me.id, files }));
+      $("resume-files").value = "";
+      say("resume-message", "good", "Added. Your next grades and resumes will use it. To update your older grades, click Grade again in the Jobs tab.");
+    } catch (error) {
+      failed("resume-message", error);
+    }
+  });
+});
+
+$("rebuild").addEventListener("click", async () => {
+  if (!confirm("Replace your summary, roles, languages and level with what's in your resumes? New skills are added. Your current skills and what the app has learned stay.")) return;
+  say("resume-message", "bad", "");
+  await busy($("rebuild"), "Reading your resumes...", async () => {
+    try {
+      fillProfile(await api("/api/rebuild", { profile: me.id }));
+      say("resume-message", "good", "Your profile is updated. Check it above.");
+    } catch (error) {
+      failed("resume-message", error);
+    }
+  });
+});
+
+$("change-pin-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  say("pin-message", "bad", "");
+  try {
+    const result = await api("/api/pin", { profile: me.id, pin: $("new-pin").value.trim() });
+    if (result.token) { me.token = result.token; remember(); }
+    $("new-pin").value = "";
+    $("pin-status").textContent = "A PIN is saved, but local access does not require it.";
+    say("pin-message", "good", "PIN saved.");
+  } catch (error) {
+    failed("pin-message", error);
+  }
+});
+
+$("delete-profile").addEventListener("click", async () => {
+  if (!confirm(`Remove ${me.name}'s profile from the app? Its files move to data/deleted/ and existing backups remain on disk.`)) return;
+  try {
+    await api("/api/profile/delete", { profile: me.id });
+    signOut();
+  } catch (error) {
+    failed("pin-message", error);
+  }
+});
+
+// ------------------------------------------------------------ model picker
+
+$("route-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  await busy($("route-submit"), "Reading your prompt...", async () => {
+    try {
+      const model = await api("/api/route", { prompt: $("route-text").value });
+      const card = element("div", "card");
+      card.style.marginTop = "16px";
+      card.append(element("div", "model-name", `Use ${model.name}`), element("div", "job-sub", model.id));
+      const why = element("p", "fit-summary", model.why);
+      why.style.marginTop = "8px";
+      card.append(why);
+      $("route-result").replaceChildren(card);
+    } catch (error) {
+      say("route-result", "bad", error.message);
+    }
+  });
+});
+
+// ------------------------------------------------------------ starting up
+
+for (const form of ["job-form", "route-form"]) {
+  $(form).addEventListener("keydown", event => {
+    if (event.key === "Enter" && event.metaKey) $(form).requestSubmit();
+  });
+}
+for (const tab of document.querySelectorAll("nav button")) {
+  tab.addEventListener("click", () => showPanel(tab.dataset.panel));
+}
+
+async function start() {
+  try {
+    info = await api("/api/info");
+
+  } catch {}
+  if (me) {
+    $("who").hidden = false;
+    $("who-name").textContent = me.name;
+  }
+  showPanel("jobs");
+  if (!me) showPeople();
+}
+start();
+</script>
+</body>
+</html>

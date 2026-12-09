@@ -1,0 +1,54 @@
+# Settings shared by everyone who uses this app.
+# Each person's own details are set up from the app itself, not here.
+
+[decider]
+# "claude" uses the Claude membership signed in on this Mac, through the Claude Code command.
+# If Claude can't answer, the app falls back to the local model. To stay fully local, set
+# backend = "ollama" and model = "gemma4:latest".
+backend = "claude"
+model = "sonnet"
+
+[ranking]
+apply_threshold = 55
+maybe_threshold = 35
+freshness_half_life_days = 4
+freshness_share = 0.4
+too_old_days = 30
+skill_weight = 0.7
+domain_weight = 0.3
+top_applicant_boost = 1.15
+outside_location = 0.6
+
+[ranking.competition]
+under_25 = 1.0
+under_100 = 0.9
+over_100 = 0.75
+unknown = 0.9
+
+[ranking.seniority_gap]
+same = 1.0
+one_above = 0.9
+far_above = 0.6
+one_below = 0.95
+far_below = 0.7
+unclear = 0.95
+
+[ranking.grades]
+A = 85
+B = 70
+C = 55
+D = 35
+
+[router]
+backend = "ollama"
+model = "gemma4:latest"
+
+[ranking.preference]
+1 = 0.6
+2 = 0.8
+3 = 1.0
+4 = 1.05
+5 = 1.1
+
+[learning]
+min_signals = 3

@@ -1,0 +1,14 @@
+{
+  "01-strong-fr.txt": {"role_match": true, "location_match": "matches", "missing_language": false, "seniority": "mid", "apply": true},
+  "02-good-en-old.txt": {"role_match": true, "location_match": "matches", "missing_language": false, "seniority": "senior", "apply": true},
+  "03-german-required.txt": {"role_match": true, "location_match": "matches", "missing_language": true, "seniority": "mid", "apply": false},
+  "04-not-data.txt": {"role_match": false, "location_match": "matches", "missing_language": false, "seniority": "senior", "apply": false},
+  "05-top-applicant-weak-skills.txt": {"role_match": true, "location_match": "matches", "missing_language": false, "seniority": "senior", "apply": false},
+  "06-en-analyst-zug.txt": {"role_match": true, "location_match": "matches", "missing_language": false, "seniority": "mid", "apply": true},
+  "07-fr-paris.txt": {"role_match": true, "location_match": "doesnt_match", "missing_language": false, "seniority": "mid", "apply": true},
+  "08-de-engineer-optional.txt": {"role_match": true, "location_match": "matches", "missing_language": false, "seniority": "mid", "apply": true},
+  "09-data-entry.txt": {"role_match": false, "location_match": "matches", "missing_language": false, "seniority": "junior", "apply": false},
+  "10-manager-fr.txt": {"role_match": true, "location_match": "matches", "missing_language": false, "seniority": "lead_or_manager", "apply": true},
+  "11-de-required-en-text.txt": {"role_match": true, "location_match": "matches", "missing_language": true, "seniority": "mid", "apply": false},
+  "12-data-scientist-phd.txt": {"role_match": true, "location_match": "matches", "missing_language": false, "seniority": "senior", "apply": false}
+}
