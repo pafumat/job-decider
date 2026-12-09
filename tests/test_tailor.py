@@ -28,6 +28,8 @@ SKILLS = "SQL • Tableau • Power BI • Python"
 
 def make_resume(path):
     document = docx.Document()
+    # Arial ships with macOS; the default Calibri only comes with Microsoft Word, which CI lacks
+    document.styles["Normal"].font.name = "Arial"
     document.add_paragraph("Summary")
     document.add_paragraph(SUMMARY)
     document.add_paragraph("Work Experience")
