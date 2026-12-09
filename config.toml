@@ -1,12 +1,14 @@
 # Settings shared by everyone who uses this app.
-# Each person's own details are set up from the app itself, not here.
+# Your AI provider and model are chosen with `python3 start.py`, which saves them in
+# config.local.toml. That file stays on your computer and overrides anything here.
 
 [decider]
-# "claude" uses the Claude membership signed in on this Mac, through the Claude Code command.
-# If Claude can't answer, the app falls back to the local model. To stay fully local, set
-# backend = "ollama" and model = "gemma4:latest".
-backend = "claude"
-model = "sonnet"
+# backend: "claude" (Claude Code with a Claude subscription), "anthropic" (Claude API),
+# "openai" (OpenAI API) or "ollama" (a model on this computer).
+backend = ""
+model = ""
+# Optional: a second model to use when the main one can't answer, such as
+# fallback_backend = "ollama" and fallback_model = "gemma4:latest".
 
 [ranking]
 apply_threshold = 55
@@ -39,9 +41,10 @@ B = 70
 C = 55
 D = 35
 
-[router]
-backend = "ollama"
-model = "gemma4:latest"
+# The model picker uses the same model as everything else. To give it its own, add:
+# [router]
+# backend = "ollama"
+# model = "gemma4:latest"
 
 [ranking.preference]
 1 = 0.6

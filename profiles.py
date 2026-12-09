@@ -12,11 +12,10 @@ import secrets
 import shutil
 import threading
 import time
-import tomllib
 import uuid
 from pathlib import Path
 
-from decider import DeciderError, decide
+from decider import DeciderError, decide, load_config
 
 ROOT = Path(__file__).parent
 DATA = Path(os.environ.get("JOB_DECIDER_DATA", ROOT / "data"))
@@ -43,10 +42,6 @@ LOCK = threading.RLock()
 
 class ResumeError(ValueError):
     pass
-
-
-def load_config():
-    return tomllib.loads((ROOT / "config.toml").read_text())
 
 
 # ---------------------------------------------------------------- storage

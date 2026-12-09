@@ -177,13 +177,13 @@
         </div>
       </form>
       <div id="people-message" aria-live="polite"></div>
-      <p class="address">This build runs only on this computer.</p>
+      <p class="address">This build runs only on this computer. <span id="ai-name"></span></p>
     </div>
 
     <form id="signup-form" hidden>
       <h1>Start with your resume</h1>
       <p class="lead">The app reads it and builds your profile. You can check and change everything afterward.</p>
-      <p class="help">Use a fictional résumé for a demo. With the default Claude backend, extracted résumé text is sent to Claude. Configure local Ollama before uploading if you want to keep model processing on this computer.</p>
+      <p class="help">Use a fictional résumé for a demo. <span id="ai-privacy"></span></p>
       <div class="card">
         <label for="signup-files">Your resume</label>
         <input id="signup-files" type="file" accept=".pdf,.docx,.txt" multiple>
@@ -1131,10 +1131,22 @@ for (const tab of document.querySelectorAll("nav button")) {
   tab.addEventListener("click", () => showPanel(tab.dataset.panel));
 }
 
+function showAi(ai) {
+  if (!ai || !ai.ready) {
+    $("ai-name").textContent = "No AI model is set up yet: run python3 start.py --setup.";
+    $("ai-privacy").textContent = "Set up an AI model first, with python3 start.py --setup.";
+    return;
+  }
+  $("ai-name").textContent = `AI: ${ai.name}.`;
+  $("ai-privacy").textContent = ai.sends_to
+    ? `The extracted text of your résumé and the job posts you add are sent to ${ai.sends_to}, the AI provider chosen in setup.`
+    : "Your résumé and job posts stay on this computer: the AI model runs here, through Ollama.";
+}
+
 async function start() {
   try {
     info = await api("/api/info");
-
+    showAi(info.ai);
   } catch {}
   if (me) {
     $("who").hidden = false;
