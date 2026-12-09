@@ -8,3 +8,4 @@ __pycache__/
 *.docx
 *.pdf
 *.app/
+/config.local.toml

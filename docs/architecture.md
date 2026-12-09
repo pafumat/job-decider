@@ -13,6 +13,8 @@ flowchart LR
   J --> M
   T --> M
   M --> C[Claude Code]
+  M --> CAPI[Claude API]
+  M --> OAPI[OpenAI API]
   M --> O[Local Ollama]
 ```
 

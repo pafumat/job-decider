@@ -1,10 +1,7 @@
-"""Pick the cheapest Claude model likely to handle a prompt, using a free local model."""
-import tomllib
-from pathlib import Path
-
+"""Pick the cheapest Claude model likely to handle a prompt."""
+import decider
 from decider import decide
 
-ROOT = Path(__file__).parent
 TIERS = ["haiku", "sonnet", "opus"]
 QUESTIONS = {
     "tier": {
@@ -31,7 +28,9 @@ QUESTIONS = {
 
 
 def load_config():
-    return tomllib.loads((ROOT / "config.toml").read_text())["router"]
+    """The [router] settings if there are any, otherwise the same model as everything else."""
+    config = decider.load_config()
+    return config.get("router") or config["decider"]
 
 
 def choose(prompt, config):

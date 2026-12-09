@@ -240,7 +240,9 @@ class Tailoring(unittest.TestCase):
         self.assertEqual((result["changes"], result["added"], result["not_on_file"]), ([], [], ["data strategy"]))
 
     def test_if_claude_stops_answering_the_local_steps_are_used_and_it_says_so(self):
-        strong = {**CONFIG, "decider": {"backend": "claude", "model": "sonnet"}}
+        strong = {**CONFIG, "decider": {
+            "backend": "claude", "model": "sonnet", "fallback_backend": "ollama", "fallback_model": "gemma4:latest",
+        }}
         local = FakeModel(["data governance"], self.good_rewrite)
 
         def failing(state, questions, backend, model):

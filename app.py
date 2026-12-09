@@ -5,6 +5,7 @@ import datetime as dt
 import hashlib
 import ipaddress
 import json
+import os
 import re
 import socket
 import subprocess
@@ -18,10 +19,11 @@ import jobs
 import profiles
 import route
 import tailor
+import decider
 from decider import DeciderError
 
 ROOT = Path(__file__).parent
-PORT = 8765
+PORT = int(os.environ.get("JOB_DECIDER_PORT") or 8765)  # another port if 8765 is taken
 MIN_POST_CHARS = 200
 MAX_UPLOAD_BYTES = 8_000_000
 MAX_BODY_BYTES = 40_000_000
@@ -36,7 +38,6 @@ MODELS = {
 }
 # Lets a page left open on a phone notice that the app was updated.
 PAGE_VERSION = hashlib.sha1((ROOT / "index.html").read_bytes()).hexdigest()[:12]
-OLLAMA_DOWN = "The local model isn't responding. Check that Ollama is open on the Mac, then try again."
 failed_pins = {}
 
 
@@ -138,7 +139,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(page)
         elif parts.path == "/api/info":
-            self.reply(200, {"is_local": self.is_local()})
+            self.reply(200, {"is_local": self.is_local(), "ai": decider.describe(profiles.load_config()["decider"])})
         elif parts.path == "/api/profiles":
             self.reply(200, profiles.list_all())
         elif parts.path == "/api/resume":
@@ -222,8 +223,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             handler(body)
-        except DeciderError:
-            self.reply(503, {"error": OLLAMA_DOWN})
+        except DeciderError as error:
+            self.reply(503, {"error": f"The AI model couldn't answer. {error}"})
         except (profiles.ResumeError, tailor.TailorError) as error:
             self.reply(400, {"error": str(error)})
         except Exception:

@@ -4,13 +4,33 @@
 
 Paste a job description and upload a résumé. Job Decider compares requirements with your evidence, explains its recommendation, and can produce a tailored Word copy for you to review. It never submits an application.
 
-> **Start here:** [Walk through a fictional case](docs/walkthrough.md) · [Read the architecture and trade-offs](docs/architecture.md) · [Run the app](#run-locally)
+> **Start here:** [Run it in a few minutes](#quick-start) · [Walk through a fictional case](docs/walkthrough.md) · [Read the architecture and trade-offs](docs/architecture.md)
+
+## Quick start
+
+You need Python 3.11+ and one AI provider: Claude through a Claude subscription, the Claude API, the OpenAI API, or a free local model with Ollama.
+
+```bash
+git clone https://github.com/pafumat/job-decider.git
+```
+
+```bash
+cd job-decider && python3 start.py
+```
+
+`start.py` installs what the app needs into the project's `.venv` folder, asks which provider and model to use, helps you sign in, tests it with one small request, and opens the app at http://127.0.0.1:8765. Run it again to start the app another time, or use `python3 start.py --setup` to switch models.
+
+**Setting up with an AI assistant?** Paste this into Claude Code, Codex, Cursor or a similar tool:
+
+> Set up Job Decider from https://github.com/pafumat/job-decider on this computer by following its SETUP.md. Ask me which AI provider and model to use before choosing one, and let me do any sign-in or API key myself.
+
+[SETUP.md](SETUP.md) has the provider and model choices, costs, and fixes for common problems.
 
 ## What this project demonstrates
 
 | Capability | Implementation |
 | --- | --- |
-| LLM orchestration | Claude Code or local Ollama, structured responses, fallback handling, and separate model checks on the Claude tailoring path ([`decider.py`](decider.py), [`tailor.py`](tailor.py)) |
+| LLM orchestration | Claude Code, the Claude API, the OpenAI API or local Ollama, all held to the same JSON schema, with optional fallback and separate model checks on the hosted-model tailoring path ([`decider.py`](decider.py), [`tailor.py`](tailor.py)) |
 | Explainable analytics | Requirement-level matching with extra weight for must-haves; configurable scoring factors and explicit rejection rules ([`jobs.py`](jobs.py), [`config.toml`](config.toml)) |
 | Document engineering | PDF and DOCX text extraction, Word XML edits on a copy, evidence checks and font-metric estimates to avoid adding lines ([`profiles.py`](profiles.py), [`tailor.py`](tailor.py)) |
 | Product workflow | Browser UI, editable preference signals, application status, follow-up prompts and CSV export ([`index.html`](index.html), [`app.py`](app.py)) |
@@ -20,21 +40,12 @@ Paste a job description and upload a résumé. Job Decider compares requirements
 
 1. **Extract:** The model reads the posting and résumé text and classifies each requirement as met, partial or unmet.
 2. **Rank:** Python combines those judgments with factors such as recency, seniority and competition. The result shows the factors rather than presenting a score as a probability of getting hired.
-3. **Tailor:** The app proposes edits to a Word copy. Deterministic checks screen for unsupported claims, invented numbers and changes to locked fields. The Claude path adds a separate verification request to the same model; the local path relies on heuristics. You review the result before using it.
+3. **Tailor:** The app proposes edits to a Word copy. Deterministic checks screen for unsupported claims, invented numbers and changes to locked fields. With a hosted model (Claude or OpenAI), a separate verification request goes to the same model; the Ollama path relies on heuristics. You review the result before using it.
 4. **Track:** Update the application status and record feedback. Repeated signals can update editable profile preferences; this is not model retraining.
 
-## Run locally
+## Try it
 
-Use Python 3.11+. For the full model-backed workflow, have Claude Code installed and signed in, or install Ollama and set `backend = "ollama"` and `model` to a model you have downloaded in `config.toml`. **The default Claude backend sends extracted résumé text to Claude during signup. Use a fictional résumé for the demo or switch to local Ollama before uploading.** Configure `[router]` separately if you want the optional prompt-model picker. Font discovery uses macOS paths; on other operating systems layout checks may be limited. Inspect the final Word document before sending it.
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python app.py
-```
-
-Open `http://127.0.0.1:8765`. Create a profile with the [fictional demo résumé](samples/demo-resume.txt), then paste a fictional posting from `samples/jobs/`. For document editing, upload a fictional Word résumé instead; PDF is sufficient for grading, not editing.
+After `python3 start.py`, create a profile with the [fictional demo résumé](samples/demo-resume.txt), then paste a fictional posting from `samples/jobs/`. For document editing, upload a fictional Word résumé instead; PDF is sufficient for grading, not editing. **With a hosted provider, extracted résumé text and job posts are sent to that provider. Use a fictional résumé for a demo, or Ollama to keep everything on your computer.** The first screen shows which model is in use. Font discovery uses macOS paths; on other operating systems layout checks may be limited. Inspect the final Word document before sending it.
 
 **No model or account needed for tests:**
 
@@ -48,5 +59,5 @@ The tests exercise model-dependent paths with controlled responses. The labeled 
 
 - Private profiles, résumés and outputs live under `data/` and are excluded from this repository. The portfolio build listens only on loopback and is **not** designed to be deployed as a public multi-user service.
 - Removing a profile from the UI moves its files to `data/deleted/`. That does not erase them or existing backups under `data/backups/`.
-- With the Claude backend, relevant job, profile and résumé text goes to the configured provider. To keep inference on your machine, configure Ollama with a locally available model.
+- With Claude or OpenAI, relevant job, profile and résumé text goes to that provider. To keep inference on your machine, choose Ollama. API keys entered in `start.py` are saved only in `.env`, and your provider choice in `config.local.toml`; git shares neither.
 - Checks reduce the chance of unsupported wording; they don’t guarantee factual correctness or exact rendering in every Word environment. The app is decision support, not an automated hiring or application system.

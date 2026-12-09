@@ -17,7 +17,7 @@ from lxml import etree
 
 import jobs
 import profiles
-from decider import LOCAL_FALLBACK, decide, status as model_status
+from decider import decide, fallback_settings, status as model_status
 
 WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 W = f"{{{WORD_NS}}}"
@@ -1223,9 +1223,8 @@ def generate(job, profile, slug, config):
         usable = [word for word in keywords if proofs[word] and not mentions(resume_text, word)]
         not_on_file = [word for word in keywords if not proofs[word] and not mentions(resume_text, word)]
         covered = set()
-        if model_status.fell_back:  # Claude stopped answering partway, so use the steps made for the local model
-            local = dict(zip(("backend", "model"), LOCAL_FALLBACK))
-            return {**generate(job, profile, slug, {**config, "decider": local}), "local_model": True}
+        if model_status.fell_back:  # the main model stopped answering partway, so use the steps made for the spare one
+            return {**generate(job, profile, slug, {**config, "decider": fallback_settings(config["decider"])}), "local_model": True}
     else:
         known = evidence_for(profile, slug)
         keywords = chosen or [word for word in find_keywords(job["text"], language, config) if is_skill(word)]
