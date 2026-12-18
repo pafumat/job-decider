@@ -275,6 +275,9 @@ class Settings(unittest.TestCase):
         answers = iter(["5", "gpt-7-future"])
         with patch.object(start, "interactive", lambda: True), patch("builtins.input", lambda *a: next(answers)):
             self.assertEqual(start.choose(arguments, {}), ("codex", "gpt-7-future"))
+        answers = iter(["5", ""])
+        with patch.object(start, "interactive", lambda: True), patch("builtins.input", lambda *a: next(answers)):
+            self.assertEqual(start.choose(arguments, {}), ("codex", "gpt-6.3-astra"))
 
     def test_keys_are_never_asked_for_without_a_person_at_the_keyboard(self):
         with patch.object(start, "interactive", lambda: False), patch.object(start.getpass, "getpass") as asked:

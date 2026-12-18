@@ -158,7 +158,7 @@ def choose(args, current):
                 say(f"  {number}. {name}  {about}")
             say(f"  {len(models) + 1}. Another model: type its name")
             number = pick(len(models) + 1, 1)
-            model = models[number - 1][0] if number <= len(models) else input("Model name: ").strip()
+            model = models[number - 1][0] if number <= len(models) else input("Model name: ").strip() or models[0][0]
     return provider, model
 
 
