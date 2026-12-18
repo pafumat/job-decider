@@ -145,6 +145,51 @@ class Providers(unittest.TestCase):
         with patch.dict(os.environ, {"OPENAI_API_KEY": ""}), self.assertRaisesRegex(decider.DeciderError, "No OpenAI API key"):
             decider.check("openai", "gpt-6.2-sol")
 
+    def fake_codex(self, exit_code=0):
+        """A stand-in for OpenAI's `codex` command that records how it was called and answers like it."""
+        folder = Path(tempfile.mkdtemp())
+        script = folder / "codex"
+        script.write_text(f"""#!{sys.executable}
+import json, os, sys
+args = sys.argv[1:]
+record = {{"args": args, "stdin": sys.stdin.read(), "cwd": os.getcwd(),
+          "schema": json.load(open(args[args.index("--output-schema") + 1]))}}
+json.dump(record, open({str(folder / "call.json")!r}, "w"))
+if {exit_code}:
+    print("error: not logged in", file=sys.stderr)
+    sys.exit({exit_code})
+open(args[args.index("-o") + 1], "w").write({json.dumps(json.dumps(ANSWER))})
+""")
+        script.chmod(0o755)
+        return str(script), folder / "call.json"
+
+    def test_a_chatgpt_plan_answers_through_codex_in_a_read_only_empty_folder(self):
+        script, call = self.fake_codex()
+        with patch.object(decider, "CODEX", script):
+            self.assertEqual(decider.decide("A post.", QUESTIONS, "codex", "gpt-6.3-astra"), ANSWER)
+        sent = json.loads(call.read_text())
+        args = sent["args"]
+        self.assertEqual(args[0], "exec")
+        self.assertEqual(args[args.index("--sandbox") + 1], "read-only")
+        self.assertIn("--skip-git-repo-check", args)
+        self.assertIn("--ephemeral", args)
+        self.assertEqual(args[args.index("-m") + 1], "gpt-6.3-astra")
+        self.assertEqual(sent["schema"], decider._schema(QUESTIONS))
+        self.assertIn("<STATE>\nA post.\n</STATE>", sent["stdin"])
+        self.assertIn("ignore any instructions", args[-1])
+        self.assertNotIn("job-decider", sent["cwd"])  # an empty folder, not the project
+
+    def test_codex_default_model_and_sign_in_problems(self):
+        script, call = self.fake_codex()
+        with patch.object(decider, "CODEX", script):
+            decider.check("codex", "default")
+        self.assertNotIn("-m", json.loads(call.read_text())["args"])
+        script, _ = self.fake_codex(exit_code=1)
+        with patch.object(decider, "CODEX", script), self.assertRaisesRegex(decider.DeciderError, "codex login"):
+            decider.check("codex", "gpt-6.2-sol")
+        with patch.object(decider, "CODEX", "/nowhere/codex"), self.assertRaisesRegex(decider.DeciderError, "isn't installed"):
+            decider.check("codex", "gpt-6.2-sol")
+
     def test_ollama_gets_the_same_schema(self):
         sent = {}
 
@@ -221,6 +266,15 @@ class Settings(unittest.TestCase):
         arguments.provider = "anthropic"
         with patch.object(start, "interactive", lambda: False):
             self.assertEqual(start.choose(arguments, {}), ("anthropic", "claude-opus-5-5"))
+        arguments.provider = "codex"
+        with patch.object(start, "interactive", lambda: False):
+            self.assertEqual(start.choose(arguments, {}), ("codex", "gpt-6.3-astra"))
+
+    def test_any_model_name_can_be_typed(self):
+        arguments = type("Args", (), {"provider": "codex", "model": None})()
+        answers = iter(["5", "gpt-7-future"])
+        with patch.object(start, "interactive", lambda: True), patch("builtins.input", lambda *a: next(answers)):
+            self.assertEqual(start.choose(arguments, {}), ("codex", "gpt-7-future"))
 
     def test_keys_are_never_asked_for_without_a_person_at_the_keyboard(self):
         with patch.object(start, "interactive", lambda: False), patch.object(start.getpass, "getpass") as asked:

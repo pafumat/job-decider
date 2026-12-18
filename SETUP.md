@@ -1,6 +1,6 @@
 # Set up Job Decider
 
-This guide is written so an AI assistant such as Claude Code, Codex or Cursor can follow it, and so can a person. To have your assistant do it, paste this:
+This guide is written so an AI assistant such as ChatGPT's Codex, Claude Code or Cursor can follow it, and so can a person. Assistants that read `AGENTS.md` find these rules there too. To have your assistant do it, paste this:
 
 > Set up Job Decider from https://github.com/pafumat/job-decider on this computer by following its SETUP.md. Ask me which AI provider and model to use before choosing one, and let me do any sign-in or API key myself.
 
@@ -15,11 +15,14 @@ The whole setup is one command, `python3 start.py`. It installs the app's packag
 
 ## Choose a provider
 
+Start from what the person already pays for. A ChatGPT or Claude plan costs nothing extra.
+
 | Provider | `--provider` | What the person needs | Cost | Where résumé text goes |
 | --- | --- | --- | --- | --- |
+| ChatGPT plan | `codex` | A ChatGPT Plus, Pro or Business plan, and OpenAI's [Codex CLI](https://developers.openai.com/codex/cli), signed in with `codex login` | Included in the plan, within its limits | OpenAI |
 | Claude with a Claude subscription | `claude` | [Claude Code](https://code.claude.com/docs/en/setup), signed in with `claude auth login` | Included in a Pro, Max or Team plan, within its limits | Anthropic |
 | Claude API | `anthropic` | An [Anthropic Console](https://platform.claude.com) account: sign in with `ant auth login`, or use an API key | Pay per use | Anthropic |
-| OpenAI API | `openai` | An [OpenAI API key](https://platform.openai.com/api-keys). A ChatGPT subscription doesn't include API use | Pay per use | OpenAI |
+| OpenAI API | `openai` | An [OpenAI API key](https://platform.openai.com/api-keys). Separate from a ChatGPT plan | Pay per use | OpenAI |
 | Ollama | `ollama` | [Ollama](https://ollama.com/download) and enough free memory for the model | Free | Nowhere: it stays on this computer |
 
 ### Models
@@ -28,6 +31,10 @@ Bigger models are more careful but slower, and they cost more or use a plan's li
 
 | Provider | Model | Notes |
 | --- | --- | --- |
+| `codex` | `gpt-6.3-astra` | OpenAI's most capable, the best résumés, uses the plan's limits fastest |
+| `codex` | `gpt-6.2-sol` | OpenAI's recommended model for Plus and Pro, fast and capable |
+| `codex` | `gpt-6.1-terra` | Lighter on the plan's limits, less thorough |
+| `codex` | `default` | Whichever model Codex recommends for the plan |
 | `claude` | `opus` | Most capable, uses the plan's limits fastest |
 | `claude` | `sonnet` | Fast and capable, the model this project was tuned with |
 | `claude` | `haiku` | Quickest and lightest on limits, least thorough |
@@ -40,7 +47,7 @@ Bigger models are more careful but slower, and they cost more or use a plan's li
 | `openai` | `gpt-6-luna` | Cheapest, $0.10 / $0.50, least thorough |
 | `ollama` | `gemma4:latest` | The local model this project was tested with, a 9.6 GB download. Any other Ollama model also works |
 
-Grading one job takes 2 or 3 requests and tailoring one résumé takes 3 to 5, each with the job post and your résumé text.
+For the best résumés, pick the most capable model the person can use: `gpt-6.3-astra`, `opus` or `claude-opus-5-5`. Any newer model name also works with `--model`. Grading one job takes 2 or 3 requests and tailoring one résumé takes 3 to 5, each with the job post and your résumé text.
 
 ## Steps
 
@@ -80,6 +87,8 @@ python3 start.py --provider claude --model sonnet --check
 
 | Provider | If it says | The person does this |
 | --- | --- | --- |
+| `codex` | Codex isn't installed | Agrees to install it, then runs `curl -fsSL https://chatgpt.com/codex/install.sh \| sh` ([other ways](https://developers.openai.com/codex/cli)) |
+| `codex` | Codex is signed out | Runs `codex login` and signs in with their ChatGPT account in the browser |
 | `claude` | Claude Code isn't installed | Installs it from https://code.claude.com/docs/en/setup |
 | `claude` | Claude Code is signed out | Runs `claude auth login` and approves in the browser |
 | `anthropic` | The Claude API needs a sign-in | Runs `ant auth login` and approves in the browser ([install `ant`](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)). Or runs `python3 start.py --setup` in their own terminal and pastes an API key from https://platform.claude.com/settings/keys |

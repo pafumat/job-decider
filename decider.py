@@ -1,6 +1,7 @@
 """The one place that talks to an AI model.
 
 Providers, set as `backend` in config.local.toml (written by `python3 start.py`):
+  "codex":     OpenAI's `codex` command, signed in with a ChatGPT plan (Plus, Pro, Business...)
   "claude":    Claude Code's `claude` command, signed in with a Claude subscription
   "anthropic": the Claude API, signed in with `ant auth login` or an ANTHROPIC_API_KEY
   "openai":    the OpenAI API, with an OPENAI_API_KEY
@@ -23,6 +24,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import tomllib
 import urllib.error
@@ -35,6 +37,10 @@ OLLAMA_URL = "http://localhost:11434/api/chat"
 CLAUDE = shutil.which("claude") or next(
     (str(path) for path in [Path.home() / ".local/bin/claude", Path("/opt/homebrew/bin/claude")] if path.exists()), "claude"
 )
+CODEX = shutil.which("codex") or next(
+    (str(path) for path in [Path.home() / ".local/bin/codex", Path("/opt/homebrew/bin/codex"), Path("/usr/local/bin/codex")]
+     if path.exists()), "codex"
+)
 # Set when the fallback model had to step in, so a weaker answer is never passed off as the main one's.
 status = threading.local()
 # Enough for a long job post plus resumes. A smaller window uses much less RAM.
@@ -44,6 +50,7 @@ CLAUDE_EFFORT = "high"
 # These Claude models can hand a request they decline to another model, so it still gets an answer.
 REFUSAL_FALLBACK_MODELS = ("claude-opus", "claude-sonnet", "claude-fable")
 PROVIDERS = {
+    "codex": {"name": "ChatGPT plan, through Codex", "sends_to": "OpenAI"},
     "claude": {"name": "Claude, through Claude Code", "sends_to": "Anthropic"},
     "anthropic": {"name": "Claude API", "sends_to": "Anthropic"},
     "openai": {"name": "OpenAI API", "sends_to": "OpenAI"},
@@ -205,6 +212,33 @@ def _claude(state, questions, model):
     return _parse(found[0] if found else "", "Claude Code")
 
 
+def _codex(state, questions, model):
+    """A ChatGPT plan through OpenAI's Codex command. It runs in an empty folder with a read-only
+    sandbox, so it can only read what it's given, and its answer must match the schema."""
+    instruction = (
+        f"{SYSTEM} The STATE and the QUESTIONS are in the input. Answer every question in the required "
+        "JSON form. Don't run commands or open files: everything you need is in the input."
+    )
+    with tempfile.TemporaryDirectory() as folder:
+        schema, answer = Path(folder) / "schema.json", Path(folder) / "answer.json"
+        schema.write_text(json.dumps(_schema(questions)))
+        command = [
+            CODEX, "exec", "--skip-git-repo-check", "--sandbox", "read-only", "--ephemeral",
+            "--output-schema", str(schema), "-o", str(answer),
+            *(["-m", model] if model != "default" else []), instruction,
+        ]
+        try:
+            run = subprocess.run(command, input=_prompt(state, questions), capture_output=True, text=True, timeout=600, cwd=folder)
+        except FileNotFoundError as error:
+            raise DeciderError(f"OpenAI's `codex` command isn't installed. {SETUP}") from error
+        except (OSError, subprocess.SubprocessError) as error:
+            raise DeciderError(f"Codex didn't answer: {error}") from error
+        if run.returncode:
+            said = (run.stderr.strip().splitlines() or ["no details"])[-1][:300]
+            raise DeciderError(f"Codex couldn't answer ({said}). If you're signed out, run: codex login")
+        return _parse(answer.read_text() if answer.exists() else run.stdout, "Codex")
+
+
 def _anthropic(state, questions, model):
     """The Claude API through Anthropic's SDK. It finds the sign-in from `ant auth login`, or an
     ANTHROPIC_API_KEY, on its own."""
@@ -283,7 +317,7 @@ def _openai(state, questions, model):
     return _parse(reply.output_text, "OpenAI")
 
 
-BACKENDS = {"claude": _claude, "anthropic": _anthropic, "openai": _openai, "ollama": _ollama}
+BACKENDS = {"codex": _codex, "claude": _claude, "anthropic": _anthropic, "openai": _openai, "ollama": _ollama}
 
 
 # ---------------------------------------------------------------- answers
