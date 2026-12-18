@@ -34,8 +34,17 @@ URL = f"http://127.0.0.1:{os.environ.get('JOB_DECIDER_PORT') or 8765}"
 OLLAMA_TAGS = "http://localhost:11434/api/tags"
 
 CHOICES = {
+    "codex": {
+        "title": "I have a ChatGPT plan (Plus, Pro, Business): uses it through OpenAI's Codex, no extra cost",
+        "models": [
+            ("gpt-6.3-astra", "GPT-6.3 Astra: OpenAI's most capable, best results, uses your plan's limits fastest"),
+            ("gpt-6.2-sol", "GPT-6.2 Sol: OpenAI's recommended model for Plus and Pro, fast and capable"),
+            ("gpt-6.1-terra", "GPT-6.1 Terra: lighter on your limits, less thorough"),
+            ("default", "Whichever model Codex recommends for your plan"),
+        ],
+    },
     "claude": {
-        "title": "Claude, with a Claude subscription (Pro, Max, Team), through Claude Code",
+        "title": "I have a Claude plan (Pro, Max, Team): uses it through Claude Code, no extra cost",
         "models": [
             ("opus", "Opus: most capable, uses your plan's limits fastest"),
             ("sonnet", "Sonnet: fast and capable, the model this project was tuned with"),
@@ -43,7 +52,7 @@ CHOICES = {
         ],
     },
     "anthropic": {
-        "title": "Claude API, paid per use to Anthropic (sign in with `ant auth login` or use an API key)",
+        "title": "I have an Anthropic Console account: Claude API, paid per use (sign in with `ant auth login` or a key)",
         "models": [
             ("claude-opus-5-5", "Claude Opus 5.5: most capable, $4 / $20 per million tokens in / out"),
             ("claude-sonnet-5-5", "Claude Sonnet 5.5: fast and capable, $2 / $10"),
@@ -51,7 +60,7 @@ CHOICES = {
         ],
     },
     "openai": {
-        "title": "OpenAI API, paid per use to OpenAI with an API key (a ChatGPT subscription doesn't include it)",
+        "title": "I have an OpenAI API key: OpenAI API, paid per use (separate from a ChatGPT plan)",
         "models": [
             ("gpt-6.2-astra", "GPT-6.2 Astra: OpenAI's flagship, $8 / $40 per million tokens in / out"),
             ("gpt-6.2-sol", "GPT-6.2 Sol: $2 / $10"),
@@ -60,7 +69,7 @@ CHOICES = {
         ],
     },
     "ollama": {
-        "title": "Ollama: free, runs on this computer, nothing is sent anywhere (slower, less thorough)",
+        "title": "None of these: Ollama, free, runs on this computer, nothing is sent anywhere (slower, less thorough)",
         "models": [("gemma4:latest", "Gemma 4: the local model this project was tested with, a 9.6 GB download")],
     },
 }
@@ -129,7 +138,8 @@ def choose(args, current):
             for key, choice in CHOICES.items():
                 say(f"  python3 start.py --provider {key}    # {choice['title']}")
             stop("Add --model NAME to pick a model. The choices are listed in SETUP.md.", 2)
-        say("\nWhich AI should Job Decider use? Your résumé and job posts are sent to it.")
+        say("\nWhich of these do you already have? Job Decider uses it to read job posts and your résumé,")
+        say("so your résumé text and job posts are sent to that provider, except with Ollama.")
         keys = list(CHOICES)
         for number, key in enumerate(keys, 1):
             mark = "  (current)" if key == current.get("backend") else ""
@@ -143,10 +153,12 @@ def choose(args, current):
         if not interactive() or len(models) == 1:
             model = models[0][0]
         else:
-            say("\nWhich model? Bigger models are more careful but slower and cost more.")
+            say("\nWhich model? The most capable ones write the best résumés, but are slower and cost more.")
             for number, (name, about) in enumerate(models, 1):
                 say(f"  {number}. {name}  {about}")
-            model = models[pick(len(models), 1) - 1][0]
+            say(f"  {len(models) + 1}. Another model: type its name")
+            number = pick(len(models) + 1, 1)
+            model = models[number - 1][0] if number <= len(models) else input("Model name: ").strip() or models[0][0]
     return provider, model
 
 
@@ -196,6 +208,20 @@ def ask_for_key(name, where):
 
 def get_ready(provider, model):
     """Signs in, finds a key, or downloads the model, with the person's agreement. True if ready to test."""
+    if provider == "codex":
+        import decider
+        if not (shutil.which("codex") or Path(decider.CODEX).exists()):
+            say("OpenAI's Codex command isn't installed. It's what lets Job Decider use a ChatGPT plan.")
+            say("Install it with OpenAI's installer: curl -fsSL https://chatgpt.com/codex/install.sh | sh")
+            say("(see https://developers.openai.com/codex/cli), then sign in with: codex login")
+            return False
+        if subprocess.run([decider.CODEX, "login", "status"], capture_output=True).returncode == 0:
+            return True
+        if ask_yes("Codex is signed out. Sign in now with your ChatGPT account in the browser?"):
+            subprocess.run([decider.CODEX, "login"])
+            return True
+        say("Codex is signed out. The person signs in with their ChatGPT account by running: codex login")
+        return False
     if provider == "claude":
         import decider
         if not (shutil.which("claude") or Path(decider.CLAUDE).exists()):
